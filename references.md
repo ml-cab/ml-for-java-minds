@@ -119,12 +119,110 @@ Radovanović, M., Nanopoulos, A., & Ivanović, M. (2010). Hubs in Space: Popular
 
 ## Part II — Intermediate
 
+(ref-lsa)=
+### Deerwester et al. (1990) — Latent Semantic Analysis
+
+Deerwester, S., Dumais, S. T., Furnas, G. W., Landauer, T. K., & Harshman, R. (1990). Indexing by Latent Semantic Analysis. *Journal of the American Society for Information Science*, 41(6), 391–407. [DOI (Wiley)](https://doi.org/10.1002/%28SICI%291097-4571%28199009%2941:6%3C391::AID-ASI1%3E3.0.CO;2-9)
+
+*Retrieval by position in a low-dimensional "semantic" space obtained from a singular-value decomposition of the term-document matrix (about 100 factors in the paper), motivated by how rarely people choose the same keyword for the same thing — the historical root of [Chapter 10](#ch-10)'s embeddings.*
+
+(ref-neural-lm)=
+### Bengio et al. (2003) — A Neural Probabilistic Language Model
+
+Bengio, Y., Ducharme, R., Vincent, P., & Jauvin, C. (2003). A Neural Probabilistic Language Model. *Journal of Machine Learning Research*, 3, 1137–1155. https://www.jmlr.org/papers/v3/bengio03a.html
+
+*Learns a distributed vector for each word jointly with the language model's probability function, as a way around the curse of dimensionality (the paper's own example: ten consecutive words over a 100,000-word vocabulary implies roughly 10^50 free parameters for a naive joint model). Cited in [Chapter 10](#ch-10).*
+
+(ref-sbert)=
+### Reimers & Gurevych (2019) — Sentence-BERT
+
+Reimers, N., & Gurevych, I. (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. *Proceedings of EMNLP-IJCNLP 2019*, 3982–3992. arXiv:1908.10084. https://arxiv.org/abs/1908.10084
+
+*Siamese and triplet fine-tuning of BERT so that sentences are encoded independently into vectors comparable by cosine similarity. The paper's efficiency example: finding the most similar pair among 10,000 sentences needs about 50 million BERT pair inferences (about 65 hours on a V100) versus about 5 seconds with SBERT embeddings. Cited in [Chapter 10](#ch-10).*
+
+(ref-simcse)=
+### Gao, Yao & Chen (2021) — SimCSE
+
+Gao, T., Yao, X., & Chen, D. (2021). SimCSE: Simple Contrastive Learning of Sentence Embeddings. *EMNLP 2021*. arXiv:2104.08821. https://arxiv.org/abs/2104.08821 · https://doi.org/10.18653/v1/2021.emnlp-main.552
+
+*Contrastive sentence-embedding training where the unsupervised positive pair is the same sentence encoded twice under different dropout masks (removing dropout leads to representation collapse); the supervised variant uses entailment pairs as positives and contradiction pairs as hard negatives. The authors also argue the contrastive objective flattens the anisotropic embedding space, which connects to fact 7 of [Chapter 9](#ch-09). Cited in [Chapter 10](#ch-10).*
+
+(ref-dpr)=
+### Karpukhin et al. (2020) — Dense Passage Retrieval
+
+Karpukhin, V., Oğuz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D., & Yih, W. (2020). Dense Passage Retrieval for Open-Domain Question Answering. *EMNLP 2020*. arXiv:2004.04906. https://arxiv.org/abs/2004.04906
+
+*A dual-encoder retriever fine-tuned on a modest number of question-passage pairs that beats a strong Lucene-BM25 system by 9–19 points (absolute) in top-20 passage retrieval accuracy on open-domain QA datasets; the paper also reports that dense and sparse representations are complementary. Cited in [Chapter 10](#ch-10).*
+
+(ref-beir)=
+### Thakur et al. (2021) — BEIR
+
+Thakur, N., Reimers, N., Rücklé, A., Srivastava, A., & Gurevych, I. (2021). BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models. *NeurIPS 2021, Datasets and Benchmarks Track*. arXiv:2104.08663. https://arxiv.org/abs/2104.08663
+
+*A zero-shot benchmark of 18 retrieval datasets on which 10 systems were evaluated; BM25 proved a robust baseline, re-ranking and late-interaction models did best on average at high computational cost, and the efficient dense and sparse models often underperformed. The results are from 2021 models; the transferable lesson is to measure on your own data. Cited in [Chapter 10](#ch-10).*
+
+(ref-mteb)=
+### Muennighoff et al. (2023) — MTEB
+
+Muennighoff, N., Tazi, N., Magne, L., & Reimers, N. (2023). MTEB: Massive Text Embedding Benchmark. *Proceedings of EACL 2023*. arXiv:2210.07316. https://arxiv.org/abs/2210.07316
+
+*A benchmark covering 8 embedding task types, 58 datasets and 112 languages, used to evaluate 33 models; its main finding is that no single text-embedding method dominates across all tasks. Cited in [Chapter 10](#ch-10).*
+
+(ref-e5)=
+### Wang et al. (2022) — E5
+
+Wang, L., Yang, N., Huang, X., Jiao, B., Yang, L., Jiang, D., Majumder, R., & Wei, F. (2022). Text Embeddings by Weakly-Supervised Contrastive Pre-training. arXiv:2212.03533. https://arxiv.org/abs/2212.03533
+
+*The E5 embedding family, trained contrastively on weakly supervised text pairs; its inputs carry a role marker (`query: ` or `passage: `) that must also be present at inference time. Cited in [Chapter 10](#ch-10) for the prefix convention.*
+
+(ref-bm25)=
+### Robertson & Zaragoza (2009) — BM25
+
+Robertson, S., & Zaragoza, H. (2009). The Probabilistic Relevance Framework: BM25 and Beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+
+*The standard reference for BM25, the keyword-ranking function that dense retrievers are routinely compared against ([Chapter 10](#ch-10)).*
+
+(ref-linear-map-languages)=
+### Mikolov, Le & Sutskever (2013) — Exploiting Similarities among Languages
+
+Mikolov, T., Le, Q. V., & Sutskever, I. (2013). Exploiting Similarities among Languages for Machine Translation. arXiv:1309.4168. https://arxiv.org/abs/1309.4168
+
+*Shows that word-vector spaces trained separately for two languages can be related by a linear map learned from a small bilingual dictionary (almost 90% precision at five candidates for English-to-Spanish words in the paper's experiments). These are word2vec-era models, not modern sentence embeddings, so the result is used in [Chapter 10](#ch-10) only as evidence that separately trained spaces can share geometry.*
+
+(ref-vec2text)=
+### Morris et al. (2023) — Text Embeddings Reveal (Almost) As Much As Text
+
+Morris, J. X., Kuleshov, V., Shmatikov, V., & Rush, A. M. (2023). Text Embeddings Reveal (Almost) As Much As Text. *EMNLP 2023*. arXiv:2310.06816. https://arxiv.org/abs/2310.06816
+
+*Embedding inversion: an iterative generate-re-embed-correct method (Vec2Text) that recovers 92% of 32-token inputs exactly from their embeddings in the paper's main setting, and recovers full names from a clinical-notes dataset. Cited in [Chapter 10](#ch-10) as the reason to treat a vector store like the source text.*
+
+(ref-bolukbasi)=
+### Bolukbasi et al. (2016) — Debiasing Word Embeddings
+
+Bolukbasi, T., Chang, K.-W., Zou, J. Y., Saligrama, V., & Kalai, A. T. (2016). Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings. *Advances in Neural Information Processing Systems 29 (NeurIPS 2016)*, 4349–4357. arXiv:1607.06520. https://proceedings.neurips.cc/paper/2016/hash/a486cd07e4ac3d270571622f4f316ec5-Abstract.html
+
+*Shows that word embeddings trained on Google News articles exhibit gender stereotypes, that the bias is captured by a direction in the space, and proposes a method to remove it while keeping useful structure. Cited in [Chapter 10](#ch-10).*
+
+(ref-rrf)=
+### Cormack, Clarke & Büttcher (2009) — Reciprocal Rank Fusion
+
+Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval*, 758–759. https://doi.org/10.1145/1571941.1572114
+
+*A two-page paper that merges several rankings by summing `1 / (k + rank)` per document. The constant `k = 60` was fixed in a pilot study; the pilot found it near-optimal but not critical. Used in [Chapter 11](#ch-11) to fuse keyword and vector results.*
+
 (ref-hnsw)=
 ### Malkov & Yashunin (2018) — HNSW
 
 Malkov, Y. A., & Yashunin, D. A. (2018). Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 42(4), 824–836. arXiv:1603.09320. https://arxiv.org/abs/1603.09320
 
 *The HNSW algorithm covered as the "B-tree of vector search" in [Chapter 11](#ch-11).*
+
+(ref-late-chunking)=
+### Günther et al. (2024) — Late Chunking
+
+Günther, M., Mohr, I., Williams, D. J., Wang, B., & Xiao, H. (2024). Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models. arXiv:2409.04701. https://arxiv.org/abs/2409.04701
+
+*Embeds a whole long text with a long-context model and applies the chunk boundaries after the transformer, just before mean pooling, so each chunk vector reflects the surrounding text. Works without extra training on models that use mean pooling and expose token-level vectors. Used in [Chapter 18](#ch-18).*
 
 (ref-nucleus)=
 ### Holtzman et al. (2020) — Nucleus Sampling
@@ -336,6 +434,13 @@ Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., Gr
 OpenAI. Chat Completions API reference. https://platform.openai.com/docs/api-reference/chat
 
 *The de facto wire-format standard discussed in [Chapter 17](#ch-17), implemented independently by llama.cpp, Ollama, and Juno.*
+
+(ref-openai-embeddings-api)=
+### OpenAI Embeddings API reference
+
+OpenAI. Embeddings API reference. https://platform.openai.com/docs/api-reference/embeddings
+
+*The `POST /v1/embeddings` request and response shape (`model`, `input` as a string or an array, a `data` array of `embedding` vectors) that Ollama and llama.cpp's server also implement; used by the code in [Chapter 10](#ch-10).*
 
 (ref-otel)=
 ### OpenTelemetry documentation

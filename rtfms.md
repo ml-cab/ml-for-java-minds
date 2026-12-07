@@ -70,6 +70,20 @@ Ollama. *Ollama*. https://github.com/ollama/ollama
 
 *The model-management wrapper around llama.cpp (`ollama run MODEL`, serving by default on port 11434). Consult the repository for current installation and API documentation.*
 
+(ref-ollama-embeddings)=
+### Ollama — Embeddings and `POST /api/embed`
+
+Ollama. *Embeddings* (https://docs.ollama.com/capabilities/embeddings) and *Generate embeddings* (https://docs.ollama.com/api/embed).
+
+*Embedding models are used by pulling them and calling `POST /api/embed`, whose `input` field takes a string or an array of strings; the docs state that this endpoint returns L2-normalized vectors, and `ollama run` on an embedding model prints a vector for quick experiments. The request has a `truncate` field that defaults to `true` (inputs longer than the context window are truncated; with `false` the call returns an error). The OpenAI-style `/v1/embeddings` route is also available, see [Chapter 10](#ch-10).*
+
+(ref-nomic-embed-model-card)=
+### nomic-embed-text-v1.5 — model card
+
+nomic-ai. *nomic-embed-text-v1.5*. https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
+
+*States that inputs must start with a task prefix: `search_document: ` for passages and `search_query: ` for queries (other prefixes exist for classification and clustering). The GGUF builds used by llama.cpp and Ollama need the same prefixes. Used in [Chapter 10](#ch-10).*
+
 (ref-llamacpp-server)=
 ### llama.cpp — Server (`tools/server/README.md`)
 

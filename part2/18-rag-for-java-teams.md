@@ -38,7 +38,53 @@ Why RAG beats "just fine-tune the model on our docs" for most knowledge-freshnes
 
 RAG does not eliminate hallucination (a model can still misread or ignore the provided context), but it substantially reduces it by giving the model the actual answer to paraphrase instead of asking it to recall from parametric memory. [Chapter 20](#ch-20) covers what still has to be your application's responsibility on top of RAG.
 
-**Further reading:** Lewis, P. et al. (2020). [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401). *NeurIPS 2020*.
+## Chunking: Cutting Documents into Passages
+
+The ingest half of the diagram hides the decision that shapes retrieval quality most: how you cut. [Chapter 10](#ch-10) (fact 8) gave the reason. One vector is one blended meaning, so a passage that covers three topics matches none of them well, and anything beyond the embedding model's input limit is rejected or silently trimmed. This is the complete procedure.
+
+**Split on structure first.** Cut at section boundaries, then paragraphs, then sentences, and fall back to a fixed window only when a unit is longer than the limit. Never cut through a sentence, a code block or a table row. For Markdown or HTML, the heading tree is already the structure.
+
+**Start with a few hundred tokens.** A first setting of 200 to 400 tokens per chunk (roughly 800 to 1,600 characters of English) is a rule of thumb, not a cited result; chunk size is a parameter you tune. Two limits bound it from above: the embedding model's maximum input (the prefix from Chapter 10 counts against it), and your prompt budget. Five chunks of 400 tokens put 2,000 tokens of context into every request ([Chapter 7](#ch-07)). Count in tokens, not characters. About four characters per token is a fair guess for English prose, but code, identifiers and non-English text pack fewer characters into a token, so such chunks are bigger in tokens than they look.
+
+**Overlap by a sentence or two.** Starting each chunk with the last one or two sentences of the previous chunk keeps a fact that straddles a boundary retrievable from at least one side. The price is a larger index, roughly in proportion to the overlap.
+
+```java
+static List<String> chunk(String section, int maxChars, int overlapSentences) {
+    List<String> sentences = new ArrayList<>();
+    BreakIterator it = BreakIterator.getSentenceInstance(Locale.ENGLISH);
+    it.setText(section);
+    for (int start = it.first(), end = it.next(); end != BreakIterator.DONE; start = end, end = it.next()) {
+        String s = section.substring(start, end).strip();
+        if (!s.isEmpty()) sentences.add(s);
+    }
+    List<String> chunks = new ArrayList<>();
+    int from = 0;
+    while (from < sentences.size()) {
+        int to = from, length = 0;
+        while (to < sentences.size() && (to == from || length + sentences.get(to).length() + 1 <= maxChars)) {
+            length += sentences.get(to).length() + 1;
+            to++;
+        }
+        chunks.add(String.join(" ", sentences.subList(from, to)));
+        if (to == sentences.size()) break;
+        from = Math.max(from + 1, to - overlapSentences);   // always advance
+    }
+    return chunks;
+}
+```
+
+`java.text.BreakIterator` finds the sentence boundaries, and the loop packs whole sentences up to `maxChars`. A sentence longer than the limit becomes a chunk of its own, so split such text further before calling this. Call the method once per section, never on a whole document, so that no chunk crosses a heading.
+
+**Carry the context with the chunk.** A chunk that reads "It is waived for the first offence." no longer says what *it* is. Keep the document title, the section heading and the source URL as metadata next to every chunk. Then embed the heading together with the text, `heading + "\n" + chunk`, while storing the plain chunk for the prompt and the heading separately for the citation. The vector now carries the topic the pronoun lost.
+
+**Late chunking is the model-side alternative.** [Günther et al. (2024)](../references.md#ref-late-chunking) embed the whole document with a long-context model first and cut afterwards: the token vectors are pooled per chunk, so each chunk vector was computed with the surrounding text in view, and no extra training is needed. It requires a runtime that exposes token-level vectors. `/v1/embeddings` returns one pooled vector per input, so with the endpoint used in Chapter 10 the heading technique above is the practical choice.
+
+**Tune it like any other parameter.** Embed the corpus at two or three chunk sizes, run the evaluation set from Chapter 10 (fact 3) against each, and keep the winner. Re-chunking means re-embedding, so record the chunking parameters next to the `modelId` of every `EmbeddedChunk`.
+
+**Further reading:**
+
+- Lewis, P. et al. (2020). [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401). *NeurIPS 2020*.
+- Günther, M., Mohr, I., Williams, D. J., Wang, B., & Xiao, H. (2024). [Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models](https://arxiv.org/abs/2409.04701). arXiv:2409.04701 ([References](../references.md#ref-late-chunking)) - chunk after the transformer, before pooling.
 
 ---
 
