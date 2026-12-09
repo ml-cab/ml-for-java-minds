@@ -294,6 +294,25 @@ Arm. *KleidiAI*. https://github.com/ARM-software/kleidiai · Arm Community blog:
 
 ---
 
+## This book's examples
+
+(ref-example-embeddings101)=
+### Example — `Embeddings101.java`, embeddings from Java
+
+ml-cab. *ML for Java Minds*, examples for [Chapter 11](#ch-11). https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java
+
+*One file, about 140 lines, nothing but the JDK, and it asks the question most embedding tutorials skip: did the model actually find the right answer, and by how much? It sends the same eight support tickets and six queries, none sharing a keyword with its answer, to every server in its list: Ollama serving `nomic-embed-text`, Juno serving the same model, Juno serving a chat model in its three pooling modes, and llama.cpp's server on the same chat model. For each query it prints the winning ticket and the margin over the best wrong one. Run it from the folder with `java src/main/java/Embeddings101.java`; a server that isn't running is skipped, and the folder's README has the start command for each one.*
+
+*Things worth trying once it runs. Watch the `cls` rows: every query scores 1.000, and the reason says a lot about how a chat model reads. Add a server: any OpenAI-compatible endpoint is one more line in `SERVERS`. Replace the queries with questions from your own tickets and see whether the model you would have picked still wins. And remove the prefixes from `NOMIC`: the model card calls them a requirement, yet on these eight tickets nomic still ranked all six answers first, with wider margins than with the prefixes. Eight tickets are not an evaluation set, and that is exactly the point: measure on your own data.*
+
+| Where to look | In the file (pinned to the published version) |
+|---|---|
+| The model contract and the records | [lines 14–26](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L14-L26) |
+| The servers it compares | [lines 29–35](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L29-L35) |
+| `search`: the loop, the top ticket, the margin | [lines 71–91](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L71-L91) |
+| `embed`: one `POST /v1/embeddings` for every engine | [lines 93–111](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L93-L111) |
+| `normalize` and `cosine` | [lines 113–128](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L113-L128) |
+
 ## A note on how this list was built
 
 Every entry above was verified by fetching the live documentation page or, for llama.cpp's features that are documented only in-repository rather than on a rendered docs site, the specific GitHub source file, rather than pulled from memory. Entries added later (Llama3.java, jitLLM, TornadoVM, java-llama.cpp, the JEP, HAT, llamafile and Arm entries) were checked against the project's README or documentation page, or an indexed copy of it, at the time of writing; the Ollama and llama2.c entries are pointers to the repositories. All of these tools are under active development, and llama.cpp in particular ships CLI flags and endpoints that have moved or been renamed across releases (the server example directory itself has been relocated at least once, from `examples/server/` to `tools/server/`), so a URL or flag name here that no longer matches what you find live is a sign the project moved, not that this list is being careless.

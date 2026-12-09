@@ -32,9 +32,9 @@ Ollama also has a native `POST /api/embed` that returns an `embeddings` array in
 
 Many embedding models are trained with a marker in front of every input and expect the same marker at inference time. `nomic-embed-text` wants `search_document: ` before every document and `search_query: ` before every query, and its model card calls the prefix a requirement ([nomic-embed-text model card](../rtfms.md#ref-nomic-embed-model-card)). The E5 family uses `passage: ` and `query: ` ([Wang et al., 2022](../references.md#ref-e5)). OpenAI's `text-embedding-3` models take plain text. The server does not add the marker for you. Juno's model store goes one step further than a model card: its entry for each embedding model records the prefixes next to the model's pinned file, so the contract travels with the weights ([Juno Model Store](../rtfms.md#ref-juno-model-store)). Applying them is still your client's job.
 
-This is a silent bug. Leave the prefix out and the call still succeeds, the vector still has the right length, and every score is still a number between -1 and 1. Retrieval quality just gets worse, and no exception tells you. So the prefixes belong to the model's contract, not to the call sites. Keep them in the same object as the model id.
+This is a silent bug. Leave the prefix out and the call still succeeds, the vector still has the right length, and every score is still a number between -1 and 1. Retrieval quality can get worse, and no exception tells you. So the prefixes belong to the model's contract, not to the call sites. Keep them in the same object as the model id.
 
-The code in this section is one file, `Embeddings101.java`, in `examples/Part2/ch11-embeddings-from-java`. It uses the JDK alone, and `// ...` in the excerpts marks lines left out. The model contract is a record, and `NOMIC` is one instance of it:
+The code in this section is one file, `Embeddings101.java`, in `examples/Part2/ch11-embeddings-from-java` ([what the example does and what to try with it](../rtfms.md#ref-example-embeddings101)). It uses the JDK alone, and `// ...` in the excerpts marks lines left out. The model contract is a record, and `NOMIC` is one instance of it:
 
 ```java
 /** A model id plus the prefixes the model was trained with: together, its contract. */
@@ -42,6 +42,8 @@ record Model(String id, String queryPrefix, String documentPrefix) {}
 
 static final Model NOMIC = new Model("nomic-embed-text", "search_query: ", "search_document: ");
 ```
+
+*In the example: [`Model` and `NOMIC`, lines 14–26](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L14-L26).*
 
 ## The client
 
@@ -52,6 +54,8 @@ List<Embedding> tickets = embed(server, TICKETS, server.model().documentPrefix()
 // ...
 Embedding q = embed(server, List.of(query.text()), server.model().queryPrefix()).get(0);
 ```
+
+*In the example: [the two calls in `search`, lines 71–77](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L71-L77).*
 
 ```java
 /** POST {url}/v1/embeddings: the same request for Ollama, llama.cpp's server, Juno and OpenAI. */
@@ -75,6 +79,8 @@ static List<Embedding> embed(Server server, List<String> texts, String prefix) t
 }
 ```
 
+*In the example: [`embed`, lines 93–111](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L93-L111).*
+
 The same request works against Ollama, llama.cpp's server and Juno; a hosted API such as OpenAI's also wants an `Authorization: Bearer` header. `field` leaves out a field that has no value: a server that serves the one model it loaded needs no model id, and `x_juno_pooling` is a Juno extension, sent only to Juno. The JSON is built by hand and the response read with two regular expressions, only so that the file runs on the JDK alone; in a service, use Jackson. One check guards the result: as many vectors as texts sent. An HTTP error or a short response fails it, and either one is a bug, not a partial result.
 
 ## Normalize once, on ingest
@@ -91,6 +97,8 @@ static float[] normalize(float[] v) {
     return v;
 }
 ```
+
+*In the example: [`normalize`, lines 113–120](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L113-L120).*
 
 ## Store the model next to the vector
 
@@ -111,6 +119,8 @@ static float cosine(Embedding a, Embedding b) {
 }
 ```
 
+*In the example: [`Embedding`, lines 17–18](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L17-L18) and [`cosine`, lines 122–128](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L122-L128).*
+
 ## Search is a loop
 
 There is no index. The tickets sit in a `List`, and a search is a `for` loop that scores every one. On the way, it remembers the best ticket and the best *wrong* one, the ticket that came closest without being the answer:
@@ -123,6 +133,8 @@ for (int i = 0; i < scores.length; i++) {
 }
 ```
 
+*In the example: [`search`, lines 71–91](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L71-L91).*
+
 The right ticket's score minus `bestWrong` is the query's *margin*: positive when the right ticket won, and by how much. Raw scores can't be compared across models; rankings and margins can. The loop costs one dot product per ticket, and the sizing note below shows how far that goes.
 
 ## Run it
@@ -134,6 +146,8 @@ ollama pull nomic-embed-text
 cd examples/Part2/ch11-embeddings-from-java
 java src/main/java/Embeddings101.java          # JDK 17 or newer, no build step
 ```
+
+*Start commands for every server in the list: [the example's README](https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java#readme).*
 
 ```
 === Ollama, nomic-embed-text at http://127.0.0.1:11434
