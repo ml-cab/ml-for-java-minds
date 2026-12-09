@@ -120,7 +120,7 @@ double[] forward(double[][] W, double[] input, double[] bias) {
 
 Training a network means adjusting every number inside every `W` and `b` (millions to trillions of them in modern LLMs) so that the chained output matches expected results across the training set. The algorithm that does this adjustment is **backpropagation**, first described by Rumelhart, Hinton, and Williams in 1986 ([Rumelhart, Hinton & Williams, 1986](../references.md#ref-backprop)), which is just the chain rule from calculus applied layer by layer, computing "how much did each weight contribute to the error" and nudging it in the direction that reduces that error (an optimization procedure called **gradient descent**).
 
-The engineering upshot: inference (running the forward pass above) is *cheap, deterministic matrix math*, exactly the kind of workload GPUs, and increasingly specialized CPU SIMD paths, are built for. That's why [Chapter 26](#ch-26) and beyond matter so much for anyone shipping this to production.
+The engineering upshot: inference (running the forward pass above) is *cheap, deterministic matrix math*, exactly the kind of workload GPUs, and increasingly specialized CPU SIMD paths, are built for. That's why [Chapter 27](#ch-27) and beyond matter so much for anyone shipping this to production.
 
 **Further reading:** Rumelhart, D. E., Hinton, G. E., & Williams, R. J. (1986). [Learning representations by back-propagating errors](https://doi.org/10.1038/323533a0). *Nature*, 323(6088), 533–536.
 

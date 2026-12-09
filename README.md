@@ -1,6 +1,6 @@
 # ML for Java Minds
 
-A 44-chapter book, built as a [Jupyter Book](https://jupyterbook.org) (MyST Document Engine) static site.
+A 45-chapter book, built as a [Jupyter Book](https://jupyterbook.org) (MyST Document Engine) static site.
 
 ![](ml-4-java-minds.jpg)
 
@@ -13,10 +13,10 @@ ml-for-java-minds/
 ├── references.md          # Back matter - peer-reviewed and official sources behind this book
 ├── rtfms.md               # Back matter - documentation for the specific inference tools
 ├── part1/                 # Beginner:      chapters 1-9
-├── part2/                 # Intermediate:  chapters 10-21
-├── part3/                 # Advanced:      chapters 22-29
-├── part4/                 # Professional:  chapters 30-34
-├── part5/                 # Beyond LLMs:   chapters 35-44
+├── part2/                 # Intermediate:  chapters 10-22
+├── part3/                 # Advanced:      chapters 23-30
+├── part4/                 # Professional:  chapters 31-35
+├── part5/                 # Beyond LLMs:   chapters 36-45
 └── build.sh                # checks/installs the myst CLI and builds static HTML
 ```
 
@@ -60,8 +60,10 @@ natively in the built site.
 ./build.sh clean     # remove build artifacts
 ```
 
-The script checks for the `myst` CLI and installs it via `pip install mystmd` if missing
-(no manual Node.js setup required in the common case).
+The script checks for the `myst` CLI and installs it via `pip install mystmd` if missing.
+myst runs on Node.js 22 or newer: if the `node` on `PATH` is older (for example the system Node in
+a terminal opened before nvm was set up), the script loads nvm's default Node for the run, and
+otherwise stops and tells you how to install one (`nvm install 22 && nvm alias default 22`).
 
 ## Publishing
 

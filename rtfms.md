@@ -75,14 +75,28 @@ Ollama. *Ollama*. https://github.com/ollama/ollama
 
 Ollama. *Embeddings* (https://docs.ollama.com/capabilities/embeddings) and *Generate embeddings* (https://docs.ollama.com/api/embed).
 
-*Embedding models are used by pulling them and calling `POST /api/embed`, whose `input` field takes a string or an array of strings; the docs state that this endpoint returns L2-normalized vectors, and `ollama run` on an embedding model prints a vector for quick experiments. The request has a `truncate` field that defaults to `true` (inputs longer than the context window are truncated; with `false` the call returns an error). The OpenAI-style `/v1/embeddings` route is also available, see [Chapter 10](#ch-10).*
+*Embedding models are used by pulling them and calling `POST /api/embed`, whose `input` field takes a string or an array of strings; the docs state that this endpoint returns L2-normalized vectors, and `ollama run` on an embedding model prints a vector for quick experiments. The request has a `truncate` field that defaults to `true` (inputs longer than the context window are truncated; with `false` the call returns an error). The OpenAI-style `/v1/embeddings` route is also available, see [Chapter 11](#ch-11).*
+
+(ref-juno-embeddings)=
+### Juno Documentation §5.5 — Embeddings API
+
+*Juno Documentation*. §5.5, Embeddings API. https://ml.cab/juno-documentation/embeddings-api
+
+*`POST /v1/embeddings` in local mode, switched on with `--embeddings` (on automatically when the loaded model is a dedicated embedding model). Serves dedicated encoder models (`bert`, `nomic-bert` GGUFs) and the pooled hidden state of any chat model Juno loads. Pooling `mean`, `cls` or `last`, chosen per server with `--pooling` and per request with `x_juno_pooling`; an encoder's default comes from the file. Unit-length vectors by default, raw with `x_juno_normalize: false`. OpenAI's `dimensions` field for models trained to be truncated. Used in [Chapter 11](#ch-11).*
+
+(ref-juno-model-store)=
+### Juno Documentation §3.11 — Model Store
+
+*Juno Documentation*. §3.11, Model Store. https://ml.cab/juno-documentation/model-store
+
+*Juno's list of supported models, each pinned by commit, size and SHA-256, fetched and verified from Java or over REST (`/v1/store/models`). Each entry states what the model is for (chat, vision or embedding); embedding entries also carry their pooling mode, the `dimensions` they support, and their query and document prefixes. Used in [Chapter 11](#ch-11).*
 
 (ref-nomic-embed-model-card)=
 ### nomic-embed-text-v1.5 — model card
 
 nomic-ai. *nomic-embed-text-v1.5*. https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
 
-*States that inputs must start with a task prefix: `search_document: ` for passages and `search_query: ` for queries (other prefixes exist for classification and clustering). The GGUF builds used by llama.cpp and Ollama need the same prefixes. Used in [Chapter 10](#ch-10).*
+*States that inputs must start with a task prefix: `search_document: ` for passages and `search_query: ` for queries (other prefixes exist for classification and clustering). The GGUF builds used by llama.cpp and Ollama need the same prefixes. Used in [Chapter 11](#ch-11).*
 
 (ref-llamacpp-server)=
 ### llama.cpp — Server (`tools/server/README.md`)

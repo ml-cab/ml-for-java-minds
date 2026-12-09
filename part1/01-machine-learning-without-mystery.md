@@ -21,7 +21,7 @@ flowchart LR
  
 Three ideas carry the rest of this book:
  
-**Training** is searching for good weight values. You feed data. An algorithm computes how wrong the outputs are, then nudges every weight in the direction that reduces that error - layer by layer, backward through the network. This is the so-called Backward Pass. The optimizer steering those nudges is the blessed `ADAM` gradient algorithm. It is genuinely the most magical part, and later we will get into how it actually works in [Chapter 36](#ch-36).
+**Training** is searching for good weight values. You feed data. An algorithm computes how wrong the outputs are, then nudges every weight in the direction that reduces that error - layer by layer, backward through the network. This is the so-called Backward Pass. The optimizer steering those nudges is the blessed `ADAM` gradient algorithm. It is genuinely the most magical part, and later we will get into how it actually works in [Chapter 37](#ch-37).
  
 **Inference** is running the already-trained function on new input. The Forward Pass. Input goes in, output comes out. Deterministic matrix math. This is the part that looks like calling a method in production - fast, repeatable, no learning happening.
  

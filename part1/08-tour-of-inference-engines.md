@@ -26,7 +26,7 @@ Your Java code just becomes an HTTP client, with no Python dependency in your ow
      ollama run mistral # default serves on :11434
      ```
 
-   - **vLLM**: a Python, GPU-first engine (`vllm serve MODEL`) built specifically to maximize throughput at scale rather than run comfortably on a laptop; it's also where PagedAttention, cited in [Chapter 28](#ch-28), originated ([vLLM OpenAI-Compatible Server](../rtfms.md#ref-vllm-openai-api)).
+   - **vLLM**: a Python, GPU-first engine (`vllm serve MODEL`) built specifically to maximize throughput at scale rather than run comfortably on a laptop; it's also where PagedAttention, cited in [Chapter 29](#ch-29), originated ([vLLM OpenAI-Compatible Server](../rtfms.md#ref-vllm-openai-api)).
 
      ```bash
      vllm serve mistralai/Mistral-7B-Instruct-v0.3 # serves by default on :8000
@@ -68,7 +68,7 @@ Your Java code just becomes an HTTP client, with no Python dependency in your ow
    System.out.println(post("http://localhost:8080/v1/chat/completions", body));
    ```
 
-   Six different servers, including Python's vLLM and the JVM-native Juno, one Java client. [Chapter 17](#ch-17) covers what this happy path skips: streaming, vendor-specific fields, and what happens when a backend silently ignores a parameter you thought you'd set.
+   Six different servers, including Python's vLLM and the JVM-native Juno, one Java client. [Chapter 18](#ch-18) covers what this happy path skips: streaming, vendor-specific fields, and what happens when a backend silently ignores a parameter you thought you'd set.
 
 ### 8.2. **Run inference inside the JVM itself, with no subprocess at all.**
 
@@ -150,13 +150,13 @@ try (JunoPlayer player = JunoPlayer.builder(Path.of("/models/model.gguf"))
 
    *(the `JunoPlayer` builder and `.chat()` facade shown above, [Juno Documentation §1.3](../rtfms.md#ref-juno-jvm-embedding))*
 
-   **Going beyond one machine.** The in-process route does not end on a laptop. Of the engines compared here, Juno ships its own AWS cluster lifecycle as a set of shell scripts: `juno-deploy.sh` with `setup`, `start`, `stop`, `teardown`, and `status` commands. A single `setup` provisions the EC2 nodes from a prebuilt image with CUDA or ROCm drivers already installed, downloads the model, starts the nodes as `systemd` services, and optionally copies a trained LoRA adapter to every node. Instance type, node count, and pipeline or tensor parallelism ([Chapter 30](#ch-30)) are command-line options, so the Java process you tested locally is the one that runs in the cloud. One practical detail: new AWS accounts often have a GPU vCPU quota of zero, so request an increase before the first `setup` ([Juno Documentation §6.2](../rtfms.md#ref-juno-aws-deployment)).
+   **Going beyond one machine.** The in-process route does not end on a laptop. Of the engines compared here, Juno ships its own AWS cluster lifecycle as a set of shell scripts: `juno-deploy.sh` with `setup`, `start`, `stop`, `teardown`, and `status` commands. A single `setup` provisions the EC2 nodes from a prebuilt image with CUDA or ROCm drivers already installed, downloads the model, starts the nodes as `systemd` services, and optionally copies a trained LoRA adapter to every node. Instance type, node count, and pipeline or tensor parallelism ([Chapter 31](#ch-31)) are command-line options, so the Java process you tested locally is the one that runs in the cloud. One practical detail: new AWS accounts often have a GPU vCPU quota of zero, so request an increase before the first `setup` ([Juno Documentation §6.2](../rtfms.md#ref-juno-aws-deployment)).
 
-   **What you take on when the model lives in your JVM.** In-process is not free. The weights sit in your process's address space, so a 4 GB `Q4_K_M` model ([Chapter 16](#ch-16)) is 4 GB of *off-heap* memory that `-Xmx` does not limit and a heap dump will not show. Loading takes seconds, so treat it like warming a cache rather than like constructing an object. A native crash (JNI-based engines) or an out-of-memory kill takes your whole service down with it, where a separate server process would only take itself down. And GPU engines need compatible drivers on the host, so "pure Java" stops meaning "runs anywhere" the moment you ask for a GPU. None of these is a reason to avoid the approach, but they are the questions to answer before you pick between path 1 and path 2.
+   **What you take on when the model lives in your JVM.** In-process is not free. The weights sit in your process's address space, so a 4 GB `Q4_K_M` model ([Chapter 17](#ch-17)) is 4 GB of *off-heap* memory that `-Xmx` does not limit and a heap dump will not show. Loading takes seconds, so treat it like warming a cache rather than like constructing an object. A native crash (JNI-based engines) or an out-of-memory kill takes your whole service down with it, where a separate server process would only take itself down. And GPU engines need compatible drivers on the host, so "pure Java" stops meaning "runs anywhere" the moment you ask for a GPU. None of these is a reason to avoid the approach, but they are the questions to answer before you pick between path 1 and path 2.
 
 The takeaway isn't "Python bad, Java good": it's that **the language the model was trained in has nothing to do with the language that must serve it.** A GGUF file is a portable, language-agnostic weights format. Pick the serving path (subprocess-via-HTTP, or in-process-via-JVM) based on your operational constraints, not habit.
 
-Notice what the tables above does not say: it makes no speed claims. Throughput really depends on your GPU's/CPU's memory bandwidth, the quantization level and size of the model file. However in [Chapter 26](#ch-26) we will be doing detailed testing of several approaches listed above.
+Notice what the tables above does not say: it makes no speed claims. Throughput really depends on your GPU's/CPU's memory bandwidth, the quantization level and size of the model file. However in [Chapter 27](#ch-27) we will be doing detailed testing of several approaches listed above.
 
 **Further reading:**
 - OpenJDK. [JEP 448: Vector API (Sixth Incubator)](https://openjdk.org/jeps/448) and [JEP 454: Foreign Function & Memory API](https://openjdk.org/jeps/454) ([rtfms](../rtfms.md#ref-jep-vector-api), [rtfms](../rtfms.md#ref-jep-ffm)) - the two platform features that make pure-Java inference fast enough to be useful. The Vector API has been re-incubated in several JDK releases, so check the current JEP for your JDK version;

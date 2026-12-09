@@ -20,46 +20,47 @@ project:
     - title: "Part II. Intermediate: LLMs and Practical Paths"
       children:
         - file: part2/10-embeddings-101.md
-        - file: part2/11-vector-databases-ann-indexes.md
-        - file: part2/12-prompt-engineering-for-engineers.md
-        - file: part2/13-structured-output.md
-        - file: part2/14-temperature-top-p-top-k.md
-        - file: part2/15-function-calling-tool-use.md
-        - file: part2/16-gguf-and-quantization.md
-        - file: part2/17-openai-compatible-apis.md
-        - file: part2/18-rag-for-java-teams.md
-        - file: part2/19-prompt-injection.md
-        - file: part2/20-safety-and-guardrails.md
-        - file: part2/21-evaluating-llm-output.md
+        - file: part2/11-embeddings-from-java.md
+        - file: part2/12-vector-databases-ann-indexes.md
+        - file: part2/13-prompt-engineering-for-engineers.md
+        - file: part2/14-structured-output.md
+        - file: part2/15-temperature-top-p-top-k.md
+        - file: part2/16-function-calling-tool-use.md
+        - file: part2/17-gguf-and-quantization.md
+        - file: part2/18-openai-compatible-apis.md
+        - file: part2/19-rag-for-java-teams.md
+        - file: part2/20-prompt-injection.md
+        - file: part2/21-safety-and-guardrails.md
+        - file: part2/22-evaluating-llm-output.md
     - title: "Part III. Advanced: Fine-Tuning, Performance, Ops"
       children:
-        - file: part3/22-fine-tuning-vs-prompting-vs-rag.md
-        - file: part3/23-preparing-a-fine-tuning-dataset.md
-        - file: part3/24-lora-explained.md
-        - file: part3/25-merge-adapters-into-gguf.md
-        - file: part3/26-cpu-vs-gpu-inference.md
-        - file: part3/27-profiling-llm-workloads-with-jfr.md
-        - file: part3/28-memory-kv-cache-session-affinity.md
-        - file: part3/29-continuous-batching.md
+        - file: part3/23-fine-tuning-vs-prompting-vs-rag.md
+        - file: part3/24-preparing-a-fine-tuning-dataset.md
+        - file: part3/25-lora-explained.md
+        - file: part3/26-merge-adapters-into-gguf.md
+        - file: part3/27-cpu-vs-gpu-inference.md
+        - file: part3/28-profiling-llm-workloads-with-jfr.md
+        - file: part3/29-memory-kv-cache-session-affinity.md
+        - file: part3/30-continuous-batching.md
     - title: "Part IV. Professional: Distributed Systems & Production ML on the JVM"
       children:
-        - file: part4/30-pipeline-vs-tensor-parallelism.md
-        - file: part4/31-production-serving-patterns.md
-        - file: part4/32-observability-for-llm-apps.md
-        - file: part4/33-model-and-prompt-versioning.md
-        - file: part4/34-compliance-for-generative-apps.md
+        - file: part4/31-pipeline-vs-tensor-parallelism.md
+        - file: part4/32-production-serving-patterns.md
+        - file: part4/33-observability-for-llm-apps.md
+        - file: part4/34-model-and-prompt-versioning.md
+        - file: part4/35-compliance-for-generative-apps.md
     - title: "Part V. Beyond LLMs: Classical ML, Vision, and the Rest of the Field"
       children:
-        - file: part5/35-classical-ml-regression-trees-ensembles.md
-        - file: part5/36-loss-functions-gradient-descent-bias-variance.md
-        - file: part5/37-evaluating-classical-models.md
-        - file: part5/38-feature-engineering.md
-        - file: part5/39-computer-vision-cnns-diffusion.md
-        - file: part5/40-rnns-to-transformers.md
-        - file: part5/41-reinforcement-learning-and-rlhf.md
-        - file: part5/42-mlops-for-classical-ml.md
-        - file: part5/43-agents-and-multimodality.md
-        - file: part5/44-pretraining-at-scale.md
+        - file: part5/36-classical-ml-regression-trees-ensembles.md
+        - file: part5/37-loss-functions-gradient-descent-bias-variance.md
+        - file: part5/38-evaluating-classical-models.md
+        - file: part5/39-feature-engineering.md
+        - file: part5/40-computer-vision-cnns-diffusion.md
+        - file: part5/41-rnns-to-transformers.md
+        - file: part5/42-reinforcement-learning-and-rlhf.md
+        - file: part5/43-mlops-for-classical-ml.md
+        - file: part5/44-agents-and-multimodality.md
+        - file: part5/45-pretraining-at-scale.md
     - file: references.md
     - file: rtfms.md
 site:

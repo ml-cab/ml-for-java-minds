@@ -47,8 +47,8 @@ fi
 
 # ---------------------------------------------------------------------------
 # 2. Check for the `myst` CLI (Jupyter Book / MyST Document Engine).
-#    It ships as a pure-Python wheel (mystmd-py) so `pip install mystmd`
-#    is normally all that's needed -- no separate Node.js install required.
+#    `pip install mystmd` installs a Python launcher, but myst itself runs on
+#    Node.js: it uses whichever `node` comes first on PATH (see step 3).
 # ---------------------------------------------------------------------------
 if command -v myst >/dev/null 2>&1; then
     info "Found existing myst CLI: $(myst --version 2>/dev/null || echo 'version unknown')"
@@ -77,9 +77,54 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Handle subcommands.
+# 3. Make sure the Node.js that myst will run on is new enough.
+#    myst 1.14 needs Node >= 22 (and the npm >= 10 that ships with it). A
+#    terminal opened before nvm was set up, or after `nvm deactivate`, still
+#    finds the system Node first, so if the Node on PATH is too old, load
+#    nvm's default version for this run.
+# ---------------------------------------------------------------------------
+MIN_NODE_MAJOR=22
+
+node_major() {
+    command -v node >/dev/null 2>&1 || { echo 0; return; }
+    node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/;t;s/.*/0/'
+}
+
+ensure_node() {
+    local major
+    major="$(node_major)"
+    [ "$major" -ge "$MIN_NODE_MAJOR" ] && { info "Using Node.js: $(node -v)"; return; }
+
+    local found="none"
+    [ "$major" -gt 0 ] && found="$(node -v) at $(command -v node)"
+    local nvm_sh="${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+    if [ -s "$nvm_sh" ]; then
+        warn "Node.js on PATH is too old for myst ($found), loading nvm's default..."
+        # nvm.sh is not written for `set -u`; relax it while nvm runs.
+        set +u
+        export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+        # shellcheck disable=SC1090
+        . "$nvm_sh"
+        nvm use default >/dev/null 2>&1 || true
+        set -u
+        major="$(node_major)"
+        [ "$major" -ge "$MIN_NODE_MAJOR" ] && { info "Using Node.js: $(node -v) (nvm default)"; return; }
+    fi
+
+    error "myst needs Node.js ${MIN_NODE_MAJOR} or newer; found: $found."
+    error "Install a newer Node first; npm comes with it (don't run 'npm install -g npm@latest' on old Node)."
+    error "With nvm (no sudo needed):"
+    error "    nvm install ${MIN_NODE_MAJOR} && nvm alias default ${MIN_NODE_MAJOR}"
+    error "Then re-run this script."
+    exit 1
+}
+
+# ---------------------------------------------------------------------------
+# 4. Handle subcommands.
 # ---------------------------------------------------------------------------
 ACTION="${1:-build}"
+
+[ "$ACTION" = "clean" ] || ensure_node
 
 case "$ACTION" in
     clean)
