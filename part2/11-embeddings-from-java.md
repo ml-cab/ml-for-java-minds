@@ -7,7 +7,7 @@ From a Java engineering point of view, an embedding model is a pure function: te
 
 ## Where the vectors come from
 
-You can get embeddings from a hosted API or from a local server. **Ollama** and **llama.cpp**'s `llama-server` serve dedicated embedding models such as `nomic-embed-text` (`ollama run` on one also prints a vector, which is handy for a first experiment). **Juno** serves two kinds of model from the same JVM. Started with `--embeddings`, it serves dedicated embedding models, the BERT-style encoders such as `nomic-embed-text` and `bge-small-en-v1.5`, and it can also embed with any chat model it loads by pooling that model's hidden states. From Java, the `JunoPlayer` facade returns the same vectors in-process, with no network call ([Juno Embeddings API](../rtfms.md#ref-juno-embeddings)).
+You can get embeddings from a hosted API or from a local server. **Ollama** and **llama.cpp**'s `llama-server` serve dedicated embedding models such as `nomic-embed-text` (`ollama run` on one also prints a vector, which is handy for a first experiment). **Juno** serves two kinds of model from the same JVM. Load a dedicated embedding model, one of the BERT-style encoders such as `nomic-embed-text` or `bge-small-en-v1.5`, and `/v1/embeddings` is on with no flag. Start it with `--embeddings` and it can also embed with any chat model it loads, by pooling that model's hidden states. From Java, the `JunoPlayer` facade returns the same vectors in-process, with no network call ([Juno Embeddings API](../rtfms.md#ref-juno-embeddings)).
 
 The chat-model route comes with a caveat: a chat model's hidden state was not trained with the contrastive objective from [Chapter 10](#ch-10). Later in this chapter you'll measure what that costs, on the same queries, side by side with a dedicated model.
 
@@ -168,7 +168,18 @@ To add Juno serving the same model, start it on port 8081. `--hf` fetches the GG
 ./juno local --hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 --api-port 8081
 ```
 
-% TODO(#78): paste the "Juno, nomic-embed-text" output here once #78 ships; expect the same order as Ollama.
+```
+=== Juno, nomic-embed-text at http://127.0.0.1:8081
+ok   0.643  customer wants a refund                            -> Asking for money back after the double charge
+ok   0.609  the bill is a month late                           -> Invoice #4411 is overdue by 30 days
+ok   0.617  locked out, the recovery message never shows up    -> Password reset email never arrives
+ok   0.592  the program dies right after I open it             -> App crashes on startup after the 2.3 update
+ok   0.492  download everything as a spreadsheet               -> How do I export my data as CSV?
+ok   0.536  stop charging me, I am leaving for good            -> Please cancel my subscription and close the account
+top-1 6/6, mean margin +0.062
+```
+
+The same order, and every score within 0.01 of Ollama's. The small differences come from Juno's CPU kernels, which round activations to 8 bits; the model's answers don't change. The client didn't change either: Juno answers with its own id, `nomic-embed-text-v1.5`, and the `Embedding` records simply carry that id.
 
 ## A chat model as an embedding model
 
@@ -177,24 +188,23 @@ The list also holds a chat model, TinyLlama 1.1B, whose hidden states Juno (port
 | Engine | Model | Top-1 | Mean margin |
 |---|---|---|---|
 | Ollama | `nomic-embed-text` | 6 / 6 | +0.064 |
-| Juno | TinyLlama 1.1B Chat, mean pooling | 3 / 6 | -0.035 |
-| llama.cpp | the same TinyLlama file, mean pooling | 3 / 6 | -0.038 |
+| Juno | `nomic-embed-text` | 6 / 6 | +0.062 |
+| Juno | TinyLlama 1.1B Chat, mean pooling | 2 / 6 | -0.030 |
+| llama.cpp | the same TinyLlama file, mean pooling | 2 / 6 | -0.030 |
 
-% TODO(#78): add the "Juno | nomic-embed-text" row from a run once #78 ships.
-
-The dedicated model ranked every answer first. The chat model missed half, and in every miss the same ticket, "Asking for money back after the double charge", won, even for "download everything as a spreadsheet". That is the "hub" behavior from [Chapter 9](#ch-09): one point that sits near everything. The two engines agreed to within 0.007 on every score, so the misses belong to the model, not to the engine. Notice too that TinyLlama's raw scores (0.66 to 0.76) were *higher* than nomic's, and it still ranked worse: a similarity threshold never carries over from one model to another.
+The dedicated model ranked every answer first, on both engines. The chat model missed four of six, and in three of the misses the same ticket, "Asking for money back after the double charge", won, even for "download everything as a spreadsheet". That is the "hub" behavior from [Chapter 9](#ch-09): one point that sits near everything. The two engines agreed to within 0.006 on every score they printed, so the misses belong to the model, not to the engine. Notice too that TinyLlama's raw scores (0.66 to 0.78) were *higher* than nomic's, and it still ranked worse: a similarity threshold never carries over from one model to another.
 
 **Pooling, chosen per request.** A transformer produces one vector per token, and *pooling* turns them into one vector per text: `mean` averages them, `last` takes the final token's, `cls` takes the first token's. Juno lets each request choose with `x_juno_pooling`, so one running server compares all three on the chat model, as three rows of the server list:
 
 | `x_juno_pooling` | Top-1 | Mean margin |
 |---|---|---|
-| `mean` | 3 / 6 | -0.035 |
-| `last` | 3 / 6 | +0.016 |
+| `mean` | 2 / 6 | -0.030 |
+| `last` | 3 / 6 | +0.002 |
 | `cls` | 1 / 6 | 0.000 |
 
 `cls` gave every text the *same* vector: every query scored 1.000 against the first ticket, and its one "hit" was an accident of tie-breaking. A chat model reads left to right, so the first position sees only itself, and it always holds the same start-of-text token. In an encoder such as BERT, every position sees the whole input, and models like `bge-small-en-v1.5` are trained to put their summary in that first position. That is why their GGUF files declare `cls` pooling, and why Juno reads the default pooling from the file for embedding models.
 
-**Shorter vectors, on purpose.** Some embedding models are trained so that the first part of the vector is a good embedding on its own ([Kusupati et al., 2022](../references.md#ref-matryoshka)); `nomic-embed-text` v1.5 is one of them. Juno accepts OpenAI's `dimensions` field for such models: ask for 256 dimensions instead of 768 and each vector takes 1 KB instead of 3 KB, and the search loop does a third of the work. What it costs in quality is a question for your evaluation set.
+**Shorter vectors, on purpose.** Some embedding models are trained so that the first part of the vector is a good embedding on its own ([Kusupati et al., 2022](../references.md#ref-matryoshka)); `nomic-embed-text` v1.5 is one of them. Juno accepts OpenAI's `dimensions` field for such models, with the sizes the model publishes (768, 512, 256, 128 or 64 for nomic; any other size gets an HTTP 400). Ask for 256 dimensions instead of 768 and each vector takes 1 KB instead of 3 KB, and the search loop does a third of the work. What it costs in quality is a question for your evaluation set.
 
 ## Sizing Note
 
@@ -211,7 +221,7 @@ Strip away the vocabulary, and an embedding model is a dependency like any other
 - **The contract is more than the model id.** Prefixes such as `search_query:` and `search_document:` belong in the same object as the id. A missing prefix doesn't throw; it just makes search quietly worse.
 - **Normalize once, on the way in.** Unit-length vectors turn cosine similarity into a dot product, and the hot loop into a multiply-and-sum.
 - **A vector without its `modelId` is data without a schema.** Never compare vectors from two models. Changing models is a re-embedding migration, and the index should refuse to mix them.
-- **A chat model can embed; an embedding model searches.** Pooling a chat model's hidden states gives you a vector with no extra download, which is fine for a prototype. On the same queries, though, the dedicated model ranked every answer first and the chat model missed half.
+- **A chat model can embed; an embedding model searches.** Pooling a chat model's hidden states gives you a vector with no extra download, which is fine for a prototype. On the same queries, though, the dedicated model ranked every answer first and the chat model missed most of them.
 - **Start with a loop.** Up to about 100,000 vectors, a loop over every vector is exact, fast enough, and needs no extra infrastructure.
 - **Measure on your own data.** Keep a keyword path next to the vector path, and pick a model with a small evaluation set of your own queries, not with a leaderboard.
 

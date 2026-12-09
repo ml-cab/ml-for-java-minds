@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # juno-embeddings.sh
-# Start Juno's OpenAI-compatible server with POST /v1/embeddings switched on (it is off by default).
-# Juno has no separate embedding models: the vectors come from the loaded chat model's hidden state,
-# reduced to one vector per input by the pooling mode.
+# Start Juno's OpenAI-compatible server with POST /v1/embeddings on.
+# An embedding model (nomic-embed-text, bge-small, all-MiniLM) has it on by itself and uses its own pooling.
+# A chat model needs --embeddings, and pools its hidden state (mean by default; x_juno_pooling per request).
 #
 # Usage:   ./juno-embeddings.sh                      (TinyLlama, downloaded once via --hf)
 #          ./juno-embeddings.sh /path/to/model.gguf
 # Env:     JUNO_HOME  your Juno checkout, built with "mvn clean package -DskipTests" (default: ~/juno)
 #          PORT       API port (default: 8080)
-#          POOLING    mean | cls | last (default: mean, the right choice for chat-tuned models)
 #
-# Juno also opens its chat REPL in this terminal; leave it running and use another terminal.
+# Juno also opens its console in this terminal; leave it running and use another terminal.
 
 set -euo pipefail
 
 JUNO_HOME="${JUNO_HOME:-$HOME/juno}"
 PORT="${PORT:-8080}"
-POOLING="${POOLING:-mean}"
 
 [ -x "$JUNO_HOME/juno" ] || {
   echo "Error: no Juno launcher at $JUNO_HOME/juno. Set JUNO_HOME to your Juno checkout." >&2
@@ -31,4 +29,4 @@ else
 fi
 
 cd "$JUNO_HOME"
-exec ./juno local "${MODEL[@]}" --api-port "$PORT" --embeddings --pooling "$POOLING"
+exec ./juno local "${MODEL[@]}" --api-port "$PORT" --embeddings

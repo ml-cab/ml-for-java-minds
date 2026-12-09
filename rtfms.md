@@ -82,7 +82,7 @@ Ollama. *Embeddings* (https://docs.ollama.com/capabilities/embeddings) and *Gene
 
 *Juno Documentation*. §5.5, Embeddings API. https://ml.cab/juno-documentation/embeddings-api
 
-*`POST /v1/embeddings` in local mode, switched on with `--embeddings` (on automatically when the loaded model is a dedicated embedding model). Serves dedicated encoder models (`bert`, `nomic-bert` GGUFs) and the pooled hidden state of any chat model Juno loads. Pooling `mean`, `cls` or `last`, chosen per server with `--pooling` and per request with `x_juno_pooling`; an encoder's default comes from the file. Unit-length vectors by default, raw with `x_juno_normalize: false`. OpenAI's `dimensions` field for models trained to be truncated. Used in [Chapter 11](#ch-11).*
+*`POST /v1/embeddings` in local mode, switched on with `--embeddings` (on automatically when the loaded model is a dedicated embedding model). Serves dedicated encoder models (`bert`, `nomic-bert` GGUFs) and the pooled hidden state of any chat model Juno loads. Pooling `mean`, `cls` or `last` per request with `x_juno_pooling`; a chat model's default is set with `--pooling`, an encoder's comes from the file. Encoders run on the CPU and refuse text generation. Unit-length vectors by default, raw with `x_juno_normalize: false`. OpenAI's `dimensions` field for models trained to be truncated. Used in [Chapter 11](#ch-11).*
 
 (ref-juno-model-store)=
 ### Juno Documentation §3.11 — Model Store
