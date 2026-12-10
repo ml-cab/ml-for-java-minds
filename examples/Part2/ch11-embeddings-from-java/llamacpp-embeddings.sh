@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # llamacpp-embeddings.sh
-# Serve embeddings from a chat-model GGUF with llama.cpp's llama-server, mean-pooled like Juno's
-# default, so the two engines can be compared on the same file.
+# Serve embeddings from a GGUF with llama.cpp's llama-server, so engines can be compared on the same file.
+# A chat model is mean-pooled like Juno's default. For an embedding model, set POOLING to what its file
+# declares: mean for nomic-embed-text, cls for bge-small-en-v1.5.
 #
 # Why not Ollama itself? Ollama decides from the GGUF whether a model is an embedding model. For a
 # chat model like TinyLlama it reports only the "completion" capability, and /api/embed and

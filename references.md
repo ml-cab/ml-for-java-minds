@@ -442,6 +442,13 @@ OpenAI. Embeddings API reference. https://platform.openai.com/docs/api-reference
 
 *The `POST /v1/embeddings` request and response shape (`model`, `input` as a string or an array, a `data` array of `embedding` vectors) that Ollama and llama.cpp's server also implement; used by the code in [Chapter 11](#ch-11).*
 
+(ref-openai-embeddings-guide)=
+### OpenAI Vector embeddings guide
+
+OpenAI. Vector embeddings (guide). https://developers.openai.com/api/docs/guides/embeddings
+
+*Every example embeds a bare string, with no prefix or task marker. The `dimensions` parameter shortens an embedding when it is created ("remove some numbers from the end of the sequence"), and the guide recommends it over cutting the vector yourself, which then has to be normalized again. Cited in [Chapter 11](#ch-11).*
+
 (ref-otel)=
 ### OpenTelemetry documentation
 

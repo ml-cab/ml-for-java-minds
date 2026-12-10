@@ -14,25 +14,29 @@ public class Embeddings101 {
     /** A model id plus the prefixes the model was trained with: together, its contract. */
     record Model(String id, String queryPrefix, String documentPrefix) {}
 
-    /** A vector plus the model that made it. */
-    record Embedding(String model, float[] vector) {}
+    /** A vector plus its space: the model that made it, the pooling, the number of dimensions. */
+    record Embedding(String space, float[] vector) {}
 
-    /** {@code pooling} is Juno's per-request x_juno_pooling; null keeps the server's default. */
-    record Server(String name, String url, Model model, String pooling) {}
+    /** {@code pooling} is Juno's x_juno_pooling, {@code dimensions} OpenAI's field; null keeps the server's default. */
+    record Server(String name, String url, Model model, String pooling, Integer dimensions) {}
 
     /** A query and the ticket a person would pick for it. They share no keyword. */
     record Query(String text, int answer) {}
 
     static final Model NOMIC = new Model("nomic-embed-text", "search_query: ", "search_document: ");
+    static final Model NOMIC_BARE = new Model("nomic-embed-text", "", "");   // the same model, prefixes left out
     static final Model LOADED = new Model("", "", "");   // whatever one model the server loaded
 
     static final List<Server> SERVERS = List.of(
-        new Server("Ollama, nomic-embed-text", "http://127.0.0.1:11434", NOMIC, null),
-        new Server("Juno, nomic-embed-text", "http://127.0.0.1:8081", NOMIC, null),
-        new Server("Juno, chat model, mean pooling", "http://127.0.0.1:8080", LOADED, "mean"),
-        new Server("Juno, chat model, cls pooling", "http://127.0.0.1:8080", LOADED, "cls"),
-        new Server("Juno, chat model, last pooling", "http://127.0.0.1:8080", LOADED, "last"),
-        new Server("llama.cpp, chat model, mean pooling", "http://127.0.0.1:8090", LOADED, null));
+        new Server("Ollama, nomic-embed-text", "http://127.0.0.1:11434", NOMIC, null, null),
+        new Server("llama.cpp, nomic-embed-text", "http://127.0.0.1:8091", NOMIC, null, null),
+        new Server("Juno, nomic-embed-text", "http://127.0.0.1:8081", NOMIC, null, null),
+        new Server("Juno, nomic-embed-text, no prefixes", "http://127.0.0.1:8081", NOMIC_BARE, null, null),
+        new Server("Juno, nomic-embed-text, 256 dimensions", "http://127.0.0.1:8081", NOMIC, null, 256),
+        new Server("Juno, chat model, mean pooling", "http://127.0.0.1:8080", LOADED, "mean", null),
+        new Server("Juno, chat model, cls pooling", "http://127.0.0.1:8080", LOADED, "cls", null),
+        new Server("Juno, chat model, last pooling", "http://127.0.0.1:8080", LOADED, "last", null),
+        new Server("llama.cpp, chat model, mean pooling", "http://127.0.0.1:8090", LOADED, null, null));
 
     static final List<String> TICKETS = List.of(
         "Asking for money back after the double charge",
@@ -44,6 +48,7 @@ public class Embeddings101 {
         "Dark mode resets to light after every restart",
         "Please cancel my subscription and close the account");
 
+    /** A miniature evaluation set: queries with known answers. */
     static final List<Query> QUERIES = List.of(
         new Query("customer wants a refund", 0),
         new Query("the bill is a month late", 1),
@@ -70,6 +75,7 @@ public class Embeddings101 {
 
     static void search(Server server) throws Exception {
         List<Embedding> tickets = embed(server, TICKETS, server.model().documentPrefix());
+        System.out.println("space: " + tickets.get(0).space());
         int hits = 0;
         float marginSum = 0;
         for (Query query : QUERIES) {
@@ -94,6 +100,7 @@ public class Embeddings101 {
     static List<Embedding> embed(Server server, List<String> texts, String prefix) throws Exception {
         String input = texts.stream().map(text -> json(prefix + text)).collect(Collectors.joining(","));
         String body = "{" + field("model", server.model().id()) + field("x_juno_pooling", server.pooling())
+            + (server.dimensions() == null ? "" : "\"dimensions\":" + server.dimensions() + ",")
             + "\"input\":[" + input + "]}";
         var request = HttpRequest.newBuilder(URI.create(server.url() + "/v1/embeddings"))
             .header("Content-Type", "application/json")
@@ -103,8 +110,10 @@ public class Embeddings101 {
 
         var model = MODEL.matcher(response);
         String modelId = model.find() ? model.group(1) : server.model().id();
+        String pooling = server.pooling() == null ? "default" : server.pooling();
         List<Embedding> embeddings = VECTOR.matcher(response).results()
-            .map(vector -> new Embedding(modelId, normalize(parse(vector.group(1)))))
+            .map(vector -> parse(vector.group(1)))
+            .map(v -> new Embedding(modelId + ", " + pooling + " pooling, " + v.length + " dimensions", normalize(v)))
             .toList();
         if (embeddings.size() != texts.size()) throw new IllegalStateException(response);
         return embeddings;
@@ -119,9 +128,9 @@ public class Embeddings101 {
         return v;
     }
 
-    /** The dot product of two unit vectors, refused across models: their coordinates don't match. */
+    /** The dot product of two unit vectors, refused across spaces: their coordinates don't match. */
     static float cosine(Embedding a, Embedding b) {
-        if (!a.model().equals(b.model())) throw new IllegalArgumentException(a.model() + " vs " + b.model());
+        if (!a.space().equals(b.space())) throw new IllegalArgumentException(a.space() + " vs " + b.space());
         float sum = 0;
         for (int i = 0; i < a.vector().length; i++) sum += a.vector()[i] * b.vector()[i];
         return sum;
