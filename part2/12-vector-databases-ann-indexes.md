@@ -2,7 +2,7 @@
 # 12. Vector Databases and ANN Indexes: HNSW for People Who Think in B-Trees
 You already know why a `B-tree` index beats a full table scan: it lets the database skip most rows instead of comparing against every one. Vector search has the identical problem and the identical motivation for an index, except the query isn't "find rows where `id = 42`," it's "find the K vectors closest to this vector," and there's no natural ordering to build a B-tree on.
 
-**Brute-force** vector search is a full scan: compute cosine similarity against every stored vector, sort, take the top K. Correct, and fine up to maybe tens of thousands of vectors. Beyond that, it doesn't scale, because it's O(N) per query, always.
+**Brute-force** vector search is a full scan: compute cosine similarity against every stored vector, sort, take the top K. Correct, and, as [Chapter 11](#ch-11)'s sizing note showed, fast enough up to about 100,000 vectors: roughly a tenth of a second per query on one core. Beyond that, it doesn't scale, because it's O(N) per query, always.
 
 **Approximate Nearest Neighbor (ANN)** indexes trade a small amount of accuracy for a huge amount of speed, the same bargain a probabilistic data structure like a Bloom filter makes. The dominant algorithm today is **HNSW** (Hierarchical Navigable Small World), introduced by [Malkov & Yashunin (2018)](../references.md#ref-hnsw).
 

@@ -102,7 +102,7 @@ static float[] normalize(float[] v) {
 
 ## Store the model next to the vector
 
-A frequent beginner mistake is comparing embeddings from *two different models*. Embedding spaces are not universal coordinate systems: model A's vector for "dog" and model B's vector for "dog" live in unrelated spaces, the way two different hash functions produce unrelated hashes for the same input. Embed queries and documents with the *same* model, and re-embed everything if you ever switch.
+A frequent beginner mistake is comparing embeddings from *two different models*. Embedding spaces are not universal coordinate systems: model A's vector for "dog" and model B's vector for "dog" are written in different coordinates, so comparing them number by number is meaningless, even though the two spaces may be related by a learned map ([Chapter 10](#ch-10), fact 5). Embed queries and documents with the *same* model, and re-embed everything if you ever switch.
 
 Because a vector is meaningless without knowing which model produced it, store that fact next to it. This is [Chapter 3](#ch-03)'s "feature engineering is schema design" applied to the vector store. A `modelId` column plays the same role as a schema-version column: it is what lets you detect a mixed index, and it is what makes "re-embed everything" a controlled migration instead of an archaeological dig. In the example, a vector never travels alone: the client wraps each one in an `Embedding` with the model id the server reported, and the similarity function refuses to compare across models:
 
@@ -110,7 +110,7 @@ Because a vector is meaningless without knowing which model produced it, store t
 /** A vector plus the model that made it. */
 record Embedding(String model, float[] vector) {}
 
-/** The dot product of two unit vectors, refused across models: their spaces are unrelated. */
+/** The dot product of two unit vectors, refused across models: their coordinates don't match. */
 static float cosine(Embedding a, Embedding b) {
     if (!a.model().equals(b.model())) throw new IllegalArgumentException(a.model() + " vs " + b.model());
     float sum = 0;
@@ -212,7 +212,7 @@ The dedicated model ranked every answer first, on both engines. The chat model m
 
 **The vectors fit in memory.** A 768-dimension vector is 768 × 4 bytes = 3 KB. 10,000 vectors take 31 MB, 100,000 take 307 MB, and 1,000,000 take 3 GB.
 
-**A loop is the right search at this size.** Searching 100,000 vectors of 768 dimensions is like a `for` loop over a 100,000-element `List` that computes a 768-term sum for each element: about 77 million multiply-adds. One CPU core gets through that in roughly a tenth of a second, and the time grows in step with the list: ten times the vectors, ten times the wait. Up to about 100,000 vectors you need no index, no tuning and no extra service, and every answer is exact. At a million vectors the loop takes about a second per query; when that no longer fits your latency budget, an approximate index such as HNSW, introduced in [Chapter 9](#ch-09), takes over from it.
+**A loop is the right search at this size.** Searching 100,000 vectors of 768 dimensions is like a `for` loop over a 100,000-element `List` that computes a 768-term sum for each element: about 77 million multiply-adds. One CPU core gets through that in roughly a tenth of a second, and the time grows in step with the list: ten times the vectors, ten times the wait. Up to about 100,000 vectors you need no index, no tuning and no extra service, and every answer is exact. At a million vectors the loop takes about a second per query; when that no longer fits your latency budget, an approximate index such as HNSW, the subject of the next chapter, takes over from it.
 
 ## Conclusion
 

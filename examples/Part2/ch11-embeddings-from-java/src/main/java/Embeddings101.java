@@ -119,7 +119,7 @@ public class Embeddings101 {
         return v;
     }
 
-    /** The dot product of two unit vectors, refused across models: their spaces are unrelated. */
+    /** The dot product of two unit vectors, refused across models: their coordinates don't match. */
     static float cosine(Embedding a, Embedding b) {
         if (!a.model().equals(b.model())) throw new IllegalArgumentException(a.model() + " vs " + b.model());
         float sum = 0;

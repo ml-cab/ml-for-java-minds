@@ -1,5 +1,5 @@
 (ch-09)=
-# 9. Vectors and Similarity: Cosine, Dot Product and Why "Closeness" Works
+# 9. Vectors and Similarity, Not Just Embeddings: Cosine, Dot Product, and Why "Closeness" Works
 Let's picture one geometric assumption: a word or a whole sentence, turned into a list of numbers becomes a vector. The direction of such vector carries its meaning, and the angle between two vectors tells you how similar their meanings are.
 
 A vector here is just what it is. In any graphics or physics code you've written: an ordered array of fixed point numbers, but instead of representing a position in 3D space, it represents a position in a space with hundreds or thousands of dimensions, where "nearby" means "semantically similar."
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 
-Why should this work at all? Why would "meaning" correspond to geometric direction? Because these vectors (called **embeddings**, covered fully next chapter) are *trained* so that words and sentences used in similar contexts end up pointing in similar directions, an empirical finding first demonstrated at scale by [Mikolov et al. (2013)](../references.md#ref-word2vec) with word2vec. The underlying idea is older than neural networks: linguists argued in the 1950s that a word's meaning shows in the contexts it appears in, as in Firth's line that you shall know a word by the company it keeps ([Harris, 1954](../references.md#ref-harris-distributional); [Firth, 1957](../references.md#ref-firth-synopsis)), and document vectors compared by angle date back to [Salton et al. (1975)](../references.md#ref-vsm). It's an emergent property of training on massive text, not something anyone hand-designed, much like how a hash function is designed to scatter similar-looking inputs apart, an embedding model is trained to cluster similar-*meaning* inputs together.
+Why should this work at all? Why would "meaning" correspond to geometric direction? Because these vectors (called **embeddings**, covered fully next chapter) are *trained* so that words and sentences used in similar contexts end up pointing in similar directions, an empirical finding first demonstrated at scale by [Mikolov et al. (2013)](../references.md#ref-word2vec) with word2vec. The underlying idea is older than neural language models: linguists argued in the 1950s that a word's meaning shows in the contexts it appears in, as in Firth's line that you shall know a word by the company it keeps ([Harris, 1954](../references.md#ref-harris-distributional); [Firth, 1957](../references.md#ref-firth-synopsis)), and document vectors compared by angle date back to [Salton et al. (1975)](../references.md#ref-vsm). It's an emergent property of training on massive text, not something anyone hand-designed, much like how a hash function is designed to scatter similar-looking inputs apart, an embedding model is trained to cluster similar-*meaning* inputs together.
 
 ## Some Facts About Vectors and Closeness
 
