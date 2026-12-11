@@ -1,4 +1,2 @@
-deps/
-models/
-logs/
+build/
 target/

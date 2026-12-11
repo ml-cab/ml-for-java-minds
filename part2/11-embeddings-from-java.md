@@ -164,7 +164,7 @@ cd examples/Part2/ch11-embeddings-from-java
 java src/main/java/Embeddings101.java          # JDK 17 or newer, no build step
 ```
 
-*Start commands for every server in the list: [the example's README](https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java#readme).*
+*Want every server in the list at once? One command, `scripts/debian/test.sh`, installs them, starts them, runs the tests and shuts everything down again: see [the example's README](https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java#readme).*
 
 ```
 === Ollama, nomic-embed-text at http://127.0.0.1:11434

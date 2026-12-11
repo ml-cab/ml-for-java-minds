@@ -5,48 +5,56 @@ One file, `Embeddings101.java`, nothing but the JDK. It embeds 8 support tickets
 with their answer, on 9 server configurations, and scores each one:
 **top-1** (right ticket ranked first) and **mean margin** (right ticket's score minus the best wrong one's).
 
-First we set up the environment, then we run the tests. Let's go.
+## 1. Run it: one command
 
-## 1. HOWTO: install the environment
+```bash
+scripts/debian/test.sh          # all servers, about 5 GB of memory
+scripts/debian/test.sh nomic    # or one group at a time on a small machine
+scripts/debian/test.sh chat
+```
+
+That's the only script you need. Run it from anywhere, and it does four things:
+
+1. **Installs** what isn't installed yet: Ollama, llama.cpp, Juno and the models.
+2. **Starts** the servers that aren't running, and waits until each one answers.
+3. **Tests**: first the offline unit tests (the client against a stub server), then the comparison of all engines.
+4. **Shuts down** the servers again, even when a test fails.
+
+The first run builds llama.cpp and Juno, so it takes a few minutes. Run it again, and it skips what's done.
+
+## 2. HOWTO: the environment
 
 ### What you need
 
-- **Linux.** The scripts were written and run on Debian/Ubuntu (Linux Mint 22). On other distributions they still
+- **Debian or Ubuntu.** The scripts were written and run on Linux Mint 22. On other Linux distributions they still
   work, but install the build tools below yourself.
-- **JDK 17+ and curl.** That's all the client needs.
-- **About 5 GB of free memory** for all servers at once. Less than that? Start one group at a time (see below).
+- **JDK 25+ and curl.** Juno is built with JDK 25, so that's the one JDK for everything here.
+- **About 5 GB of free memory** for all servers at once. Less than that? Run one group at a time.
 - **About 1 GB of disk for the models** (TinyLlama 637 MB, nomic 262 MB), plus the llama.cpp and Juno builds.
 
-Everything else gets installed for you. On Debian or Ubuntu, missing build tools (git, cmake, a C++ compiler,
-Maven, JDK 25 for Juno) come from `apt-get`, so expect a sudo prompt.
+Everything else gets installed for you. Missing build tools (git, cmake, a C++ compiler, Maven) come from
+`apt-get`, so expect a sudo prompt.
 
-### Install everything with one command
+### What gets installed, step by step
 
-```bash
-./install-servers.sh          # all servers, about 5 GB of memory
-./install-servers.sh nomic    # or one group at a time on a small machine
-./install-servers.sh chat
-```
+`test.sh` hands the work to the scripts in `scripts/debian/setup/`. Three engines, three scripts, and they all work
+the same way: `<engine>-embeddings.sh --install` installs the engine if it's missing, and
+`<engine>-embeddings.sh <model>` serves a model.
 
-The first run installs and builds everything, then starts the servers. Building llama.cpp and Juno takes a few
-minutes. Run it again, and it skips what's done and leaves servers that are already up alone.
-
-Here's what it does, step by step:
-
-| Step | What `install-servers.sh` does | By hand |
+| Step | What happens | By hand |
 |---|---|---|
-| 1 | Checks the client's tools: JDK 17+ and curl | `sudo apt-get install -y openjdk-25-jdk curl` |
-| 2 | Installs Ollama, pulls the embedding model | `curl -fsSL https://ollama.com/install.sh \| sh` then `ollama pull nomic-embed-text` |
-| 3 | Builds llama.cpp's `llama-server` for the CPU into `deps/` (`./llamacpp-embeddings.sh --install`) | `git clone --depth 1 https://github.com/ggml-org/llama.cpp` then `cmake -B build -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF && cmake --build build --target llama-server -j` |
-| 4 | Clones and builds Juno with JDK 25 into `deps/` (`./juno-embeddings.sh --install`) | `git clone https://github.com/ml-cab/juno` then `mvn clean package -DskipTests` |
-| 5 | Fills `models/` | TinyLlama: [`tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf`](https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF); nomic: a link to Ollama's own F16 file (`ollama show nomic-embed-text --modelfile`) |
-| 6 | Starts the servers below and waits until each answers; logs go to `logs/` | each engine script on its own, one terminal per server |
+| 1 | Checks the tools: JDK 25+ and curl | `sudo apt-get install -y openjdk-25-jdk curl` |
+| 2 | Installs Ollama with its official script and starts its server (`ollama-embeddings.sh --install`) | `curl -fsSL https://ollama.com/install.sh \| sh` |
+| 2 | Clones and builds llama.cpp's `llama-server` for the CPU into `build/deps/` (`llamacpp-embeddings.sh --install`) | `git clone --depth 1 https://github.com/ggml-org/llama.cpp` then `cmake -B build -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF && cmake --build build --target llama-server -j` |
+| 2 | Clones and builds Juno with JDK 25 into `build/deps/` (`juno-embeddings.sh --install`) | `git clone https://github.com/ml-cab/juno` then `mvn clean package -DskipTests` |
+| 3 | Fetches the models: Ollama pulls nomic, and `build/models/` gets TinyLlama plus a link to Ollama's nomic file | `ollama pull nomic-embed-text`; TinyLlama: [`tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf`](https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF); nomic's file: `ollama show nomic-embed-text --modelfile` |
+| 4 | Starts the servers below and waits until each answers; logs go to `build/logs/` | each engine script on its own, one terminal per server |
 
-When it's done, these are up:
+These are the servers the tests talk to:
 
 | Port | Engine | Model |
 |---|---|---|
-| 11434 | Ollama (its own service) | `nomic-embed-text`, F16 |
+| 11434 | Ollama | `nomic-embed-text`, F16 |
 | 8091 | llama.cpp | the same F16 file |
 | 8081 | Juno | `nomic-embed-text` Q8_0, fetched from the Hugging Face Hub |
 | 8090 | llama.cpp | TinyLlama 1.1B Chat, Q4_K_M, mean pooling |
@@ -54,39 +62,43 @@ When it's done, these are up:
 
 ### Where things go
 
-Everything stays inside this folder, and git ignores all of it:
+Everything goes to `build/`, and git ignores it:
 
-- `deps/`: the llama.cpp and Juno builds, plus `deps/env.sh`, which remembers where they are.
-- `models/`: the TinyLlama file, and a link to Ollama's nomic file (the same bytes for every engine).
-- `logs/`: one log per server, and the process ids `stop-servers.sh` uses.
+- `build/deps/`: the llama.cpp and Juno builds, plus `build/deps/env.sh`, which remembers where they are.
+- `build/models/`: the TinyLlama file, and a link to Ollama's nomic file (the same bytes for every engine).
+- `build/logs/`: one log per server, and the process ids used to shut the servers down.
 
-Ollama is the exception: its official installer puts it on the system, and it runs as its own service.
+Maven's `target/` is only for the compiled client and the test reports. So `mvn clean` leaves the engines and
+the models alone, and you don't download or build them again.
+
+Ollama is the exception: its official installer puts it on the system, and it runs as a daemon. One Ollama
+server serves every model, chosen per request by name. So `ollama-embeddings.sh` starts the daemon if it's
+down, pulls the model and exits, while the llama.cpp and Juno scripts keep their server in the foreground. And
+when the tests are done, the Ollama daemon keeps running if it's installed as a system service.
 
 ### Already have llama.cpp or Juno?
 
-Point at your builds, and steps 3–4 are skipped:
+Point at your builds, and their builds in step 2 are skipped:
 
 ```bash
-LLAMA_SERVER=/path/to/llama-server JUNO_HOME=/path/to/juno ./install-servers.sh
+LLAMA_SERVER=/path/to/llama-server JUNO_HOME=/path/to/juno scripts/debian/test.sh
 ```
 
-### Prefer to start the servers yourself?
+### Want to play with one server yourself?
 
-Each engine script works on its own. On the first run it installs its engine, then it starts the server in the
-foreground. Give each one its own terminal:
+Each engine script also works on its own. On the first run it installs its engine, then it serves the model.
+Give llama.cpp and Juno a terminal each, since they stay in the foreground:
 
 ```bash
-PORT=8091 POOLING=mean ./llamacpp-embeddings.sh models/nomic-embed-text-v1.5.f16.gguf
-PORT=8081 ./juno-embeddings.sh nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0
-PORT=8090 ./llamacpp-embeddings.sh models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
-PORT=8080 ./juno-embeddings.sh models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+scripts/debian/setup/ollama-embeddings.sh nomic-embed-text
+PORT=8091 POOLING=mean scripts/debian/setup/llamacpp-embeddings.sh build/models/nomic-embed-text-v1.5.f16.gguf
+PORT=8081 scripts/debian/setup/juno-embeddings.sh nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0
+PORT=8090 scripts/debian/setup/llamacpp-embeddings.sh build/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+PORT=8080 scripts/debian/setup/juno-embeddings.sh build/models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
 ```
 
-Juno opens its console in the same terminal, so leave that terminal running.
-
-### Check that the servers are up
-
-Each server answers `GET /v1/models`, so a quick loop over the ports tells you who is there:
+Juno opens its console in the same terminal, so leave that terminal running. Each server answers
+`GET /v1/models`, so a quick loop over the ports tells you who is there:
 
 ```bash
 for port in 11434 8091 8081 8090 8080; do
@@ -94,34 +106,17 @@ for port in 11434 8091 8081 8090 8080; do
 done
 ```
 
+Then run `java src/main/java/Embeddings101.java`. A server that isn't running just prints `not running`, and the
+comparison goes on with whatever is up.
+
 ### When something goes wrong
 
-- **A server didn't start.** Look at its log in `logs/`, for example `logs/juno-nomic.log`.
-- **Out of memory.** Run one group at a time: `./install-servers.sh nomic`, run the tests, `./stop-servers.sh`,
-  then the same with `chat`.
+- **A server didn't start.** Look at its log in `build/logs/`, for example `build/logs/juno-nomic.log`.
+- **Out of memory.** Run one group at a time: `scripts/debian/test.sh nomic`, then `scripts/debian/test.sh chat`.
 - **A port is busy.** Something else is listening there. Stop it, or start that server by hand on another port
   and change its URL in `SERVERS` in `Embeddings101.java`.
 - **Not Debian or Ubuntu.** There is no `apt-get` to install the build tools, so the scripts stop and name what's
-  missing. Install those with your package manager and run the script again.
-
-## 2. HOWTO: run the tests
-
-With the servers up:
-
-```bash
-./run-tests.sh            # unit tests, then the comparison
-./run-tests.sh unit       # only the offline unit tests: the client against a stub server
-./run-tests.sh compare    # only the comparison: java src/main/java/Embeddings101.java
-```
-
-The unit tests need no server at all. For the comparison, there's no need to start every server either: one that
-isn't running just prints `not running`, and the comparison goes on with whatever is up.
-
-## 3. Stop
-
-```bash
-./stop-servers.sh                        # logs stay in logs/
-```
+  missing. Install those with your package manager and run `test.sh` again.
 
 ## Results
 

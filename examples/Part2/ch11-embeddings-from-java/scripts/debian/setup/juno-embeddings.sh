@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
 # juno-embeddings.sh
-# Start Juno's OpenAI-compatible server with POST /v1/embeddings on.
-# If Juno is not found, it is cloned and built first (into deps/juno), and what the build needs
+# Serve embeddings with Juno's OpenAI-compatible server: POST /v1/embeddings on PORT.
+# If Juno is not found, it is cloned and built first (into build/deps/juno), and what the build needs
 # (git, Maven, JDK 25) is installed with apt-get. A second run reuses the build.
 #
-# An embedding model (nomic-embed-text, bge-small, all-MiniLM) has embeddings on by itself and uses its
-# own pooling. A chat model needs --embeddings, and pools its hidden state (mean by default;
-# x_juno_pooling per request).
+# An embedding model has embeddings on by itself and uses the pooling its file declares. A chat model
+# pools its hidden state: mean by default, or x_juno_pooling per request.
 #
-# Usage:   ./juno-embeddings.sh                                   (TinyLlama, downloaded once via --hf)
-#          ./juno-embeddings.sh /path/to/model.gguf               (a local file)
-#          ./juno-embeddings.sh nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0   (a Hugging Face reference)
-#          ./juno-embeddings.sh --install                         (only find or build Juno, print its folder)
-# Env:     JUNO_HOME  your Juno checkout (default: deps/env.sh, deps/juno, ~/juno, else cloned and built)
+# Usage:   scripts/debian/setup/juno-embeddings.sh --install                                  only find or build Juno; print its folder
+#          scripts/debian/setup/juno-embeddings.sh /path/to/model.gguf                        serve a local file, in the foreground
+#          scripts/debian/setup/juno-embeddings.sh nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0   serve a Hugging Face reference
+# Env:     JUNO_HOME  your Juno checkout (default: build/deps/env.sh, build/deps/juno, else cloned and built)
 #          JAVA_HOME  a JDK 25 or newer (default: found on the machine, else installed)
 #          PORT       API port (default: 8080)
 #
@@ -20,15 +18,17 @@
 
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEPS="$HERE/deps"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"   # the example folder
+DEPS="$ROOT/build/deps"
 PORT="${PORT:-8080}"
 
 die()  { echo "Error: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 log()  { echo ">> $*" >&2; }
 
-# A path set in the environment wins over the one install-servers.sh recorded in deps/env.sh.
+[ $# -eq 1 ] || die "usage: $0 --install | /path/to/model.gguf | <hf-repo>:<quant>"
+
+# A path set in the environment wins over the one install-servers.sh recorded in build/deps/env.sh.
 if [ -f "$DEPS/env.sh" ]; then
   explicit="${JUNO_HOME:-}"
   # shellcheck source=/dev/null
@@ -77,13 +77,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # --- 2. Juno: find a checkout, or clone one; build it if it isn't built ------
 if [ -n "${JUNO_HOME:-}" ]; then
   [ -x "$JUNO_HOME/juno" ] || die "no Juno launcher at $JUNO_HOME/juno. Set JUNO_HOME to your Juno checkout."
+elif [ -x "$DEPS/juno/juno" ]; then
+  JUNO_HOME="$DEPS/juno"
 else
-  for dir in "$DEPS/juno" "$HOME/juno"; do
-    [ -x "$dir/juno" ] && { JUNO_HOME="$dir"; break; }
-  done
-fi
-
-if [ -z "${JUNO_HOME:-}" ]; then
   have git || apt_install git
   log "Juno not found, cloning it into $DEPS/juno..."
   mkdir -p "$DEPS"
@@ -97,16 +93,14 @@ if ! compgen -G "$JUNO_HOME/juno-player/target/juno-player*.jar" >/dev/null; the
   (cd "$JUNO_HOME" && mvn -q clean package -DskipTests) >&2
 fi
 
-if [ "${1:-}" = "--install" ]; then
+if [ "$1" = "--install" ]; then
   log "Juno: $JUNO_HOME (JDK: $JAVA_HOME)"
   echo "$JUNO_HOME"
   exit 0
 fi
 
-# --- 3. The model, then the server ------------------------------------------
-if [ $# -eq 0 ]; then
-  MODEL=(--hf TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF)
-elif [ -f "$1" ]; then
+# --- 3. Serve the model: a local file, or a Hugging Face reference ---------------
+if [ -f "$1" ]; then
   MODEL=(--model-path "$(realpath "$1")")
 elif [[ "$1" == */* && "$1" != /* && "$1" != .* ]]; then
   MODEL=(--hf "$1")
