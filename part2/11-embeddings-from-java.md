@@ -117,7 +117,7 @@ A classic beginner mistake: comparing embeddings from *two different models*. Em
 
 A vector is meaningless unless we know which model produced it, so let's store that fact right next to it. This is [Chapter 3](#ch-03)'s "feature engineering is schema design", applied to the vector store. A `modelId` column plays the same role as a schema-version column: it lets us detect a mixed index, and it turns "re-embed everything" into a controlled migration instead of an archaeological dig.
 
-The model id alone is not enough, though. The same model pooled two ways gives two spaces, and so does a vector cut to 256 numbers next to the full 768 (both come later in this chapter). And the id is only a name. llama.cpp echoes whatever id you sent, Ollama reports its registry tag, and Juno names the model after the file it loaded. So one and the same nomic file comes back as `nomic-embed-text`, `nomic-embed-text-v1.5` or `nomic-embed-text-v1.5.f16`, while two engines that rank differently can report the very same name. That's why, in the example, a vector never travels alone. The client wraps each one in an `Embedding` together with its *space* (the reported model id, the pooling and the number of dimensions), and the similarity function refuses to compare across spaces:
+The model id alone is not enough, though. The same model pooled two ways gives two spaces, and so does a vector cut to 256 numbers next to the full 768 (both come later in this chapter). And the id is only a name. llama.cpp echoes whatever id you sent, Ollama reports its registry tag, and Juno names the model after the file it loaded. So one and the same nomic model comes back as `nomic-embed-text`, as `nomic-embed-text-v1.5`, or even as `sha256-970aa74c…`, when Juno loads Ollama's own file, which is named after its hash. Meanwhile, two engines that rank differently can report the very same name. That's why, in the example, a vector never travels alone. The client wraps each one in an `Embedding` together with its *space* (the reported model id, the pooling and the number of dimensions), and the similarity function refuses to compare across spaces:
 
 ```java
 /** A vector plus its space: the model that made it, the pooling, the number of dimensions. */
@@ -164,7 +164,7 @@ cd examples/Part2/ch11-embeddings-from-java
 java src/main/java/Embeddings101.java          # JDK 17 or newer, no build step
 ```
 
-*Want every server in the list at once? One command, `scripts/debian/test.sh`, installs them, starts them, runs the tests and shuts everything down again: see [the example's README](https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java#readme).*
+*Want every server in the list at once? One command installs them, starts them, runs the tests and shuts everything down again. From the example folder, run `scripts/debian/test.sh` on Debian or Ubuntu, or `powershell -ExecutionPolicy Bypass -File scripts\windows\test.ps1` on Windows 10 or 11. Short on memory? Add `nomic` or `chat`, and it runs one group at a time. [The example's README](https://github.com/ml-cab/ml-for-java-minds/tree/master/examples/Part2/ch11-embeddings-from-java#readme) has the details.*
 
 ```
 === Ollama, nomic-embed-text at http://127.0.0.1:11434
@@ -182,7 +182,14 @@ Five of six right, and no query shares a word with its answer. Not bad! The one 
 
 ## One file, three engines
 
-Ollama keeps the model as an F16 GGUF file (`ollama show nomic-embed-text --modelfile` prints its path). Let's hand that very file to llama.cpp's server on port 8091 and to Juno on port 8081. The same program gives:
+Ollama keeps the model as an F16 GGUF file (`ollama show nomic-embed-text --modelfile` prints its path). Run `test.sh` once, and it links that file into the example folder as `build/models/nomic-embed-text-v1.5.f16.gguf`. Let's hand that very file to llama.cpp's server on port 8091 and to Juno on port 8081, each in its own terminal:
+
+```bash
+PORT=8091 POOLING=mean scripts/debian/setup/llamacpp-embeddings.sh build/models/nomic-embed-text-v1.5.f16.gguf
+PORT=8081 scripts/debian/setup/juno-embeddings.sh build/models/nomic-embed-text-v1.5.f16.gguf
+```
+
+On Windows, the `.ps1` twins in `scripts\windows\setup\` do the same, with `$env:PORT`. The same program gives:
 
 | Engine | The nomic file | Top-1 | Mean margin |
 |---|---|---|---|
@@ -201,6 +208,8 @@ The third row is Juno's own way to fetch the model. `--hf` downloads the GGUF fr
 ./juno local --hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 --api-port 8081
 ```
 
+That's the server `test.sh` starts on port 8081. To start it yourself from the example folder, run `PORT=8081 scripts/debian/setup/juno-embeddings.sh nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0`. It even builds Juno first if it has to.
+
 ```
 === Juno, nomic-embed-text at http://127.0.0.1:8081
 space: nomic-embed-text-v1.5, default pooling, 768 dimensions
@@ -217,7 +226,7 @@ The same order, and every score within 0.01 of the F16 file's. The small differe
 
 ## A chat model as an embedding model
 
-The list also holds a chat model, TinyLlama 1.1B. Juno (port 8080, started with `--embeddings`) and llama.cpp's server (port 8090, `--embeddings --pooling mean`) both load it from the very same `Q4_K_M` file; the example folder has a start script for each.
+The list also holds a chat model, TinyLlama 1.1B. Juno (port 8080, started with `--embeddings`) and llama.cpp's server (port 8090, `--embeddings --pooling mean`) both load it from the very same `Q4_K_M` file. The start scripts are the same two as above, `juno-embeddings.sh` and `llamacpp-embeddings.sh` in `scripts/debian/setup/`, with `.ps1` twins for Windows.
 
 **Pooling, chosen per request.** A transformer produces one vector per token ([Chapter 7](#ch-07): four tokens in, four contextualised vectors out). That vector is the token's *hidden state*: what the model makes of the token in the light of everything it can see. *Pooling* turns the hidden states into one vector per text: `mean` averages them, `last` takes the final token's, `cls` takes the first token's. Juno lets each request choose with `x_juno_pooling`, so one running server compares all three on the chat model, as three rows of the server list. Here they are next to the dedicated model:
 
