@@ -55,7 +55,7 @@ static final Model NOMIC = new Model("nomic-embed-text", "search_query: ", "sear
 
 ## The client
 
-One method calls the server, and the caller passes the prefix. There are exactly two such calls, so there are exactly two places to get right: tickets get `documentPrefix`, queries get `queryPrefix`:
+All the HTTP lives in one method, `embed`. We call it in two places, once for the tickets and once for each query, and the only thing to get right is the prefix. Tickets get `documentPrefix`, queries get `queryPrefix`:
 
 ```java
 List<Embedding> tickets = embed(server, TICKETS, server.model().documentPrefix());
@@ -64,6 +64,8 @@ Embedding q = embed(server, List.of(query.text()), server.model().queryPrefix())
 ```
 
 *In the example: [the two calls in `search`, lines 77–82](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L77-L82).*
+
+All eight tickets travel in one request, while each query gets its own, just as it would in a live search. Now let's look inside `embed`. It does three things: puts the prefix in front of every text, sends the request, and turns the response into a list of `Embedding` records, one per text:
 
 ```java
 /** POST {url}/v1/embeddings: the same request for Ollama, llama.cpp's server, Juno and OpenAI. */
@@ -92,7 +94,17 @@ static List<Embedding> embed(Server server, List<String> texts, String prefix) t
 
 *In the example: [`embed`, lines 99–120](https://github.com/ml-cab/ml-for-java-minds/blob/cbb188972e0c4c29c4016f2cb3d358a3a8cc7c07/examples/Part2/ch11-embeddings-from-java/src/main/java/Embeddings101.java#L99-L120).*
 
-The same request works against Ollama, llama.cpp's server and Juno. A hosted API such as OpenAI's also wants an `Authorization: Bearer` header. `field` leaves out a field that has no value: a server that serves the one model it loaded needs no model id, `x_juno_pooling` is a Juno extension and goes only to Juno, and `dimensions` goes only with a request that asks for a shorter vector. Yes, the JSON is built by hand and the response is read with two regular expressions. That's only so the file runs on the bare JDK; in a real service, use Jackson. One check guards the result: as many vectors as texts sent. An HTTP error or a short response fails it, and either one is a bug, not a partial result. Each vector also comes back labelled with its *space*; two sections down we'll see why.
+The same request works against Ollama, llama.cpp's server and Juno. A hosted API such as OpenAI's also wants an `Authorization: Bearer` header.
+
+Three fields are optional, and we send each one only when it has a value:
+
+- `model`: a server that serves the one model it loaded doesn't need it.
+- `x_juno_pooling`: overrides Juno's default pooling, so we can compare `mean`, `cls` and `last` on one running chat model without restarting the server.
+- `dimensions`: only for a request that asks for a shorter vector.
+
+Yes, the JSON is built by hand and the response is read with two regular expressions. That's only so the file runs on the bare JDK. In a real service, use Jackson.
+
+Before returning, we check that we got as many vectors as we sent texts. An HTTP error or a short response fails that check, and we throw: either one is a bug, not a partial result. Each vector also comes back labelled with its *space*. Two sections down we'll see why.
 
 ## Normalize once, on ingest
 
